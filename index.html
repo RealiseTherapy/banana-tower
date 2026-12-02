@@ -23,7 +23,7 @@
 <body>
 <main>
   <h1>BANANA TOWER</h1>
-  <div class="frame"><canvas id="game" width="800" height="720" aria-label="Banana Tower game. Climb the ladders to rescue the bananas."></canvas></div>
+  <div class="frame"><canvas id="game" width="800" height="720" aria-label="Banana Tower game. Climb the ladders to rescue the fruit."></canvas></div>
   <p class="help">← → MOVE &nbsp; ↑ / ↓ CLIMB &nbsp; SPACE JUMP &nbsp; X SLICE &nbsp; ENTER START / PLAY AGAIN &nbsp; R RESTART</p>
   <div class="controls" aria-label="Touch controls">
     <button data-key="ArrowLeft" aria-label="Move left">◀</button>
@@ -51,6 +51,7 @@
   const random = (a, b) => a + Math.random() * (b - a);
   let state = "title", floorCount = INITIAL_FLOORS, player, hazards, lives, hits, sword, spawnTimer, peelTimer, elapsed, deathTimer, danceTimer, notice, noticeTimer;
   let audio, audioUnavailable = false, musicStep = -1;
+  const isFruitMarket = () => floorCount === INITIAL_FLOORS + 2;
 
   function enableAudio() {
     if (audioUnavailable) return;
@@ -257,13 +258,43 @@
   function text(str, x, y, size, color, align = "left") {
     ctx.fillStyle = color; ctx.font = `bold ${size}px monospace`; ctx.textAlign = align; ctx.fillText(str, x, y);
   }
+  function drawFruitMarket() {
+    rect(0, 0, W, H, "#3b3230");
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 3; col++) {
+        const x = 95 + col * 215, y = 62 + row * 145;
+        rect(x, y, 170, 105, "#574439");
+        rect(x + 5, y + 20, 160, 76, "#282c2a");
+        for (let stripe = 0; stripe < 10; stripe++) {
+          rect(x + stripe * 17, y, 17, 18, stripe % 2 ? "#cbaa80" : "#b75b4b");
+        }
+        rect(x, y + 18, 170, 5, "#765341");
+        rect(x + 8, y + 73, 154, 10, "#9a6c45");
+        for (let bin = 0; bin < 3; bin++) {
+          const bx = x + 12 + bin * 50;
+          rect(bx, y + 57, 43, 16, "#805a3b");
+          rect(bx + 3, y + 50, 37, 10, "#493d32");
+          for (let fruit = 0; fruit < 3; fruit++) {
+            const fx = bx + 5 + fruit * 11;
+            rect(fx, y + 48, 9, 9, ["#bf5549", "#d9a64a", "#7da15b"][bin]);
+            rect(fx + 3, y + 46, 3, 3, "#72905b");
+          }
+        }
+        rect(x + 5, y + 83, 160, 5, "#765341");
+      }
+    }
+  }
   function drawBackground(camera) {
-    rect(0, 0, W, H, "#18152b");
-    for (let row = 0; row < 14; row++) {
-      for (let col = 0; col < 13; col++) {
-        const x = col * 68 + (row % 2) * 34, y = 55 + row * 49;
-        rect(x, y, 65, 46, (row + col) % 3 === 0 ? "#252039" : "#211c34");
-        rect(x + 4, y + 5, 14, 3, "#2c2641");
+    if (isFruitMarket()) {
+      drawFruitMarket();
+    } else {
+      rect(0, 0, W, H, "#18152b");
+      for (let row = 0; row < 14; row++) {
+        for (let col = 0; col < 13; col++) {
+          const x = col * 68 + (row % 2) * 34, y = 55 + row * 49;
+          rect(x, y, 65, 46, (row + col) % 3 === 0 ? "#252039" : "#211c34");
+          rect(x + 4, y + 5, 14, 3, "#2c2641");
+        }
       }
     }
     rect(38, 90, 18, 580, "#3d3049"); rect(744, 90, 18, 580, "#3d3049");
@@ -292,6 +323,16 @@
     rect(x + 4, y - 10, 7, 12, "#ffe15c"); rect(x + 8, y - 3, 20, 6, "#ffe15c");
     rect(x + 25, y - 12, 6, 14, "#f8c943"); rect(x + 30, y - 7, 8, 6, "#f8c943");
     rect(x + 8, y - 12, 4, 4, "#986b38");
+  }
+  function drawGrapes(x, y) {
+    rect(x, y, 42, 25, "#64402e"); rect(x + 3, y + 4, 36, 16, "#9a6840");
+    rect(x + 18, y - 18, 4, 7, "#70513b"); rect(x + 21, y - 18, 10, 4, "#6a9c53");
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3 - row; col++) {
+        const gx = x + 8 + row * 4 + col * 8, gy = y - 13 + row * 7;
+        rect(gx, gy, 8, 8, "#8c56af"); rect(gx + 2, gy + 1, 3, 3, "#c091d5");
+      }
+    }
   }
   function drawBoombox(x, y) {
     const beat = Math.floor(danceTimer * 5) % 2;
@@ -382,7 +423,8 @@
     drawBackground(camera);
     ctx.translate(0, camera);
     const topFloor = floorCount - 1;
-    drawBananas(675, floorY(topFloor, 700) - 27);
+    if (isFruitMarket()) drawGrapes(675, floorY(topFloor, 700) - 27);
+    else drawBananas(675, floorY(topFloor, 700) - 27);
     const villainY = floorY(topFloor, 590);
     drawVillain(590, state === "dying" || state === "gameover" ? Math.max(villainY, 145 - camera) : villainY);
     if (!sword) {
@@ -406,8 +448,8 @@
     text("FLOOR " + (player ? player.floor + 1 : 1) + "/" + floorCount, 775, 30, 18, "#ffe568", "right");
     if (noticeTimer > 0 && state === "playing") text(notice, 400, 78, 16, "#fff0a5", "center");
     if (state === "title") overlay("RESCUE THE BANANAS!", ["Climb 7 floors and dodge rolling watermelons.", "Peels make you slip; two hits cost a life.", "Press ENTER or START to play"]);
-    if (state === "gameover") overlay("GAME OVER", ["The bananas remain trapped...", "Press ENTER or START to try again"], "#ff8e88");
-    if (state === "won") overlay("BANANAS RESCUED!", [`Next tower: ${floorCount + 2} floors and 5 fresh lives!`, "ENTER / PLAY AGAIN: taller tower", "R / RESTART: back to 7 floors"]);
+    if (state === "gameover") overlay("GAME OVER", [isFruitMarket() ? "The grapes remain trapped..." : "The bananas remain trapped...", "Press ENTER or START to try again"], "#ff8e88");
+    if (state === "won") overlay(isFruitMarket() ? "GRAPES RESCUED!" : "BANANAS RESCUED!", [`Next tower: ${floorCount + 2} floors and 5 fresh lives!`, "ENTER / PLAY AGAIN: taller tower", "R / RESTART: back to 7 floors"]);
     document.getElementById("start").hidden = state === "won";
     document.getElementById("again").hidden = state !== "won";
     document.getElementById("restart").hidden = state !== "won";
