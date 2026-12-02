@@ -50,7 +50,7 @@
   const ladderX = floor => floor % 2 === 0 ? 700 : 100;
   const random = (a, b) => a + Math.random() * (b - a);
   let state = "title", floorCount = INITIAL_FLOORS, player, hazards, lives, hits, sword, spawnTimer, peelTimer, elapsed, deathTimer, danceTimer, notice, noticeTimer;
-  let audio, audioUnavailable = false, musicStep = -1;
+  let audio, audioUnavailable = false, musicBuffer, musicSource;
   const isFruitMarket = () => floorCount === INITIAL_FLOORS + 2;
 
   function enableAudio() {
@@ -69,8 +69,23 @@
         console.error("Could not start game audio:", error);
         return;
       }
+      fetch("loss-music.mp3")
+        .then(response => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return response.arrayBuffer();
+        })
+        .then(data => audio.decodeAudioData(data))
+        .then(buffer => {
+          musicBuffer = buffer;
+          if (state === "dying" || state === "gameover") startLossMusic();
+        })
+        .catch(error => console.error("Could not load loss music:", error));
     }
-    if (audio.state === "suspended") audio.resume().catch(error => console.error("Could not resume game audio:", error));
+    if (audio.state === "suspended") {
+      audio.resume().then(() => {
+        if (state === "dying" || state === "gameover") startLossMusic();
+      }).catch(error => console.error("Could not resume game audio:", error));
+    }
   }
   function tone(startFrequency, endFrequency, duration, type, volume) {
     if (!audio || audio.state !== "running") return;
@@ -104,19 +119,25 @@
     if (name === "slip") { tone(600, 110, 0.28, "sawtooth", 0.055); noise(0.14, 0.08, 700); }
     if (name === "hit") { tone(180, 55, 0.2, "triangle", 0.12); noise(0.17, 0.2, 450); }
   }
-  function danceMusic() {
-    const step = Math.floor(danceTimer * 5);
-    if (step === musicStep) return;
-    musicStep = step;
-    const melody = [392, 0, 494, 523, 587, 0, 523, 494, 440, 0, 523, 587, 659, 587, 523, 494];
-    const note = melody[step % melody.length];
-    if (note) tone(note, note, 0.14, "square", 0.035);
-    if (step % 4 === 0) tone(115, 48, 0.13, "sine", 0.14);
-    if (step % 4 === 2) noise(0.1, 0.1, 1200);
-    if (step % 2 === 1) noise(0.035, 0.04, 6000);
+  function startLossMusic() {
+    if (!audio || audio.state !== "running" || !musicBuffer || musicSource) return;
+    musicSource = audio.createBufferSource();
+    musicSource.buffer = musicBuffer;
+    musicSource.loop = true;
+    const gain = audio.createGain();
+    gain.gain.value = 0.45;
+    musicSource.connect(gain); gain.connect(audio.destination);
+    musicSource.start();
+  }
+  function stopLossMusic() {
+    if (!musicSource) return;
+    musicSource.stop();
+    musicSource.disconnect();
+    musicSource = null;
   }
 
   function resetRun(floors = INITIAL_FLOORS) {
+    stopLossMusic();
     floorCount = floors;
     lives = 5; hits = 0; sword = false; hazards = [];
     spawnTimer = 1.3; peelTimer = 4; elapsed = 0; deathTimer = 0; danceTimer = 0;
@@ -160,7 +181,8 @@
     if (hits >= 2) {
       lives--;
       state = "dying";
-      deathTimer = 0; danceTimer = 0; musicStep = -1;
+      deathTimer = 0; danceTimer = 0;
+      startLossMusic();
     } else flash("OUCH! ONE HIT LEFT");
   }
   function update(dt) {
@@ -172,13 +194,13 @@
     if ((pressed.has("Enter") || pressed.has("KeyR")) && (state === "title" || state === "gameover")) resetRun();
     if (state === "dying" || state === "gameover") {
       danceTimer += dt;
-      danceMusic();
     }
     if (state === "dying") {
       deathTimer += dt;
       if (deathTimer >= 1.7) {
         if (lives <= 0) state = "gameover";
         else {
+          stopLossMusic();
           hits = 0; hazards = []; sword = false; spawnTimer = 1.4; peelTimer = 4;
           resetPlayer(); state = "playing"; flash("TRY AGAIN!");
         }
