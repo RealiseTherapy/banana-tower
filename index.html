@@ -307,6 +307,10 @@
     rect(x + 61, y - 38 - beat * 5, 7, 4, "#ffe568");
   }
   function drawVillain(x, y) {
+    const blackOutfit = floorCount > INITIAL_FLOORS;
+    const hat = blackOutfit ? "#353744" : "#dd4449";
+    const brim = blackOutfit ? "#191b25" : "#a82e3b";
+    const shirt = blackOutfit ? "#242630" : "#d83e48";
     if (state === "dying" || state === "gameover") {
       const pose = Math.floor(danceTimer * 5) % 4;
       const bounce = pose % 2 ? -5 : 0;
@@ -314,21 +318,21 @@
       ctx.save();
       ctx.translate(x + (pose < 2 ? -5 : 5), y + bounce);
       ctx.rotate(pose % 2 ? 0.18 : -0.18);
-      rect(-12, -51, 24, 6, "#dd4449"); rect(-17, -45, 31, 5, "#a82e3b");
+      rect(-12, -51, 24, 6, hat); rect(-17, -45, 31, 5, brim);
       rect(-9, -40, 20, 15, "#e5aa80"); rect(6, -37, 4, 4, "#262030");
-      rect(-13, -25, 27, 19, "#d83e48");
-      rect(-22, pose < 2 ? -34 : -19, 10, 5, "#d83e48");
+      rect(-13, -25, 27, 19, shirt);
+      rect(-22, pose < 2 ? -34 : -19, 10, 5, shirt);
       rect(-26, pose < 2 ? -39 : -14, 6, 8, "#e5aa80");
-      rect(14, pose < 2 ? -19 : -34, 10, 5, "#d83e48");
+      rect(14, pose < 2 ? -19 : -34, 10, 5, shirt);
       rect(22, pose < 2 ? -14 : -39, 6, 8, "#e5aa80");
       rect(pose % 2 ? -16 : -10, -6, 9, 8, "#3f3048");
       rect(pose % 2 ? 5 : 11, -6, 9, 8, "#3f3048");
       ctx.restore();
       return;
     }
-    rect(x - 12, y - 51, 24, 6, "#dd4449"); rect(x - 17, y - 45, 31, 5, "#a82e3b");
+    rect(x - 12, y - 51, 24, 6, hat); rect(x - 17, y - 45, 31, 5, brim);
     rect(x - 9, y - 40, 20, 15, "#e5aa80"); rect(x + 6, y - 37, 4, 4, "#262030");
-    rect(x - 13, y - 25, 27, 19, "#d83e48"); rect(x - 18, y - 22, 6, 15, "#e5aa80");
+    rect(x - 13, y - 25, 27, 19, shirt); rect(x - 18, y - 22, 6, 15, "#e5aa80");
     rect(x + 14, y - 24, 6, 12, "#e5aa80");
     rect(x - 11, y - 6, 9, 8, "#3f3048"); rect(x + 4, y - 6, 9, 8, "#3f3048");
   }
