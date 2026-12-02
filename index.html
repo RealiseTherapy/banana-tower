@@ -423,8 +423,14 @@
       rect(h.x - 1, y - 12, 3, 3, "#9d7433");
     } else {
       ctx.save(); ctx.translate(Math.round(h.x), Math.round(y - 13)); ctx.rotate(h.angle);
-      rect(-13, -10, 26, 20, "#3eae68"); rect(-10, -13, 20, 26, "#4fc779");
-      rect(-7, -10, 4, 20, "#287c50"); rect(4, -10, 4, 20, "#287c50");
+      if (isFruitMarket()) {
+        rect(-3, -16, 6, 5, "#648647");
+        rect(-13, -9, 26, 18, "#d87530"); rect(-10, -12, 20, 24, "#f49a39");
+        rect(-8, -8, 3, 16, "#c65f2a"); rect(5, -8, 3, 16, "#c65f2a");
+      } else {
+        rect(-13, -10, 26, 20, "#3eae68"); rect(-10, -13, 20, 26, "#4fc779");
+        rect(-7, -10, 4, 20, "#287c50"); rect(4, -10, 4, 20, "#287c50");
+      }
       ctx.restore();
     }
   }
