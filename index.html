@@ -54,6 +54,9 @@
   const isFruitMarket = () => floorCount === INITIAL_FLOORS + 2;
   const isPizzeria = () => floorCount === INITIAL_FLOORS + 4;
   const isCity = () => floorCount === INITIAL_FLOORS + 6;
+  const isLaunchpad = () => floorCount === INITIAL_FLOORS + 8;
+  const isMoon = () => floorCount === INITIAL_FLOORS + 10;
+  const weaponName = () => isPizzeria() ? "ROLLING PIN" : isMoon() ? "LASER SWORD" : "KATANA";
 
   function enableAudio() {
     if (audioUnavailable) return;
@@ -186,7 +189,10 @@
   function watermelon() {
     const floor = hazardFloor();
     const direction = floor % 2 === 0 ? -1 : 1;
-    hazards.push({ type: "melon", floor, x: direction < 0 ? RIGHT - 4 : LEFT + 4, direction, speed: random(75, 110) + floor * 3, angle: 0 });
+    hazards.push({ type: "melon", floor, x: direction < 0 ? RIGHT - 4 : LEFT + 4, direction, speed: random(75, 110) + floor * 3, angle: 0, bounceTime: 0 });
+  }
+  function asteroidHeight(h) {
+    return 30 * (1 - Math.cos(h.bounceTime * Math.PI * 2 / 1.6));
   }
   function peel() {
     const floor = hazardFloor();
@@ -276,7 +282,7 @@
         }
       }
       if (!sword && player.floor === 1 && Math.abs(player.x - 400) < 24 && player.jump < 30) {
-        sword = true; flash(isPizzeria() ? "ROLLING PIN FOUND! PRESS X" : "KATANA FOUND! PRESS X");
+        sword = true; flash(weaponName() + " FOUND! PRESS X");
       }
       if (player.floor === floorCount - 1 && player.x > 660 && player.jump < 35) {
         state = "won";
@@ -288,13 +294,25 @@
     if (spawnTimer <= 0) { watermelon(); spawnTimer = Math.max(0.65, 1.35 - elapsed / 300); }
     if (peelTimer <= 0) { peel(); peelTimer = random(3, 5); }
     for (const h of hazards) {
-      if (h.type === "melon") { h.x += h.direction * h.speed * dt; h.angle += dt * h.direction * 5; }
+      if (h.type === "melon") {
+        h.x += h.direction * h.speed * dt; h.angle += dt * h.direction * 5;
+        if (isMoon()) h.bounceTime += dt;
+      }
       else h.age += dt;
       if (h.floor !== player.floor || player.climb || player.fall) continue;
-      if (h.type === "melon" && player.attack > 0 && player.jump < 35 &&
+      let touchesPlayer = player.jump < (h.type === "melon" ? 30 : 12);
+      let touchesWeapon = player.jump < 35;
+      if (isMoon() && h.type === "melon") {
+        const bottom = floorY(h.floor, h.x) - asteroidHeight(h) + 5.5;
+        const feet = playerY();
+        touchesPlayer = bottom > feet - 43 && bottom - 37 < feet;
+        const bladeY = feet - 20;
+        touchesWeapon = bottom >= bladeY && bottom - 37 <= bladeY;
+      }
+      if (h.type === "melon" && player.attack > 0 && touchesWeapon &&
           (h.x - player.x) * player.facing > -4 && (h.x - player.x) * player.facing < 48) {
         h.remove = true;
-      } else if (Math.abs(h.x - player.x) < (h.type === "melon" ? 22 : 18) && player.jump < (h.type === "melon" ? 30 : 12)) {
+      } else if (Math.abs(h.x - player.x) < (h.type === "melon" ? 22 : 18) && touchesPlayer) {
         if (h.type === "melon") { if (player.invulnerable <= 0) { h.remove = true; sound("hit"); hitPlayer(); } }
         else {
           h.remove = true;
@@ -384,6 +402,38 @@
       rect(15 + (i * 127) % 770, 57 + (i * 37) % 110, 3, 3, "#e5d7a2");
     }
   }
+  function drawStars() {
+    rect(0, 0, W, H, "#111b36");
+    for (let i = 0; i < 80; i++) {
+      rect(15 + (i * 127) % 770, 54 + (i * 83) % 590, i % 7 === 0 ? 4 : 2, i % 7 === 0 ? 4 : 2, i % 3 ? "#c8d8e6" : "#6e91b4");
+    }
+  }
+  function drawLaunchpad() {
+    drawStars();
+    rect(330, 165, 140, 400, "#9aaebe");
+    rect(345, 135, 110, 30, "#c8d5d8");
+    rect(360, 105, 80, 30, "#e4ecea"); rect(380, 80, 40, 25, "#edb58b");
+    rect(340, 170, 120, 330, "#e4ecea"); rect(340, 290, 120, 20, "#d25d4f");
+    rect(370, 215, 60, 60, "#587c94"); rect(378, 223, 44, 44, "#66c4de");
+    rect(310, 420, 30, 115, "#bb5149"); rect(460, 420, 30, 115, "#bb5149");
+    rect(345, 500, 110, 45, "#748392");
+    rect(360, 545, 80, 45, "#f19a49"); rect(375, 545, 50, 70, "#f9dc80");
+    rect(235, 165, 14, 400, "#7a7f88"); rect(551, 165, 14, 400, "#7a7f88");
+    for (let y = 190; y < 550; y += 65) { rect(230, y, 100, 8, "#7a7f88"); rect(470, y, 100, 8, "#7a7f88"); }
+    rect(160, 605, 480, 30, "#666c78"); rect(130, 635, 540, 30, "#424b5c");
+  }
+  function drawMoon() {
+    drawStars();
+    rect(640, 77, 95, 78, "#498ac0");
+    rect(625, 92, 125, 48, "#498ac0");
+    rect(653, 88, 30, 14, "#80b77a"); rect(678, 102, 27, 16, "#80b77a");
+    rect(709, 116, 22, 12, "#80b77a"); rect(648, 135, 68, 6, "#bedce4");
+    rect(0, 540, W, 180, "#777e8d"); rect(0, 565, W, 155, "#a5a9ae");
+    for (let i = 0; i < 9; i++) {
+      const x = 35 + i * 95, y = 575 + (i % 3) * 44;
+      rect(x, y, 60, 15, "#828995"); rect(x + 10, y + 4, 40, 6, "#b8b9b8");
+    }
+  }
   function drawBackground(camera) {
     if (isFruitMarket()) {
       drawFruitMarket();
@@ -391,6 +441,10 @@
       drawPizzeria();
     } else if (isCity()) {
       drawCity();
+    } else if (isLaunchpad()) {
+      drawLaunchpad();
+    } else if (isMoon()) {
+      drawMoon();
     } else {
       rect(0, 0, W, H, "#18152b");
       for (let row = 0; row < 14; row++) {
@@ -510,17 +564,26 @@
       rect(-1, -22, 3, 10, "#dc637b"); rect(-8, -23, 4, 9, "#63708c");
       rect(6, -23, 4, 9, "#63708c"); rect(7, -13, 2, 2, "#f3ce74");
       rect(-9, -4, 8, 5, "#20283c"); rect(3, -4, 9, 5, "#20283c");
+    } else if (isMoon()) {
+      rect(-17, -23, 8, 16, "#758a9b");
+      rect(-12, -25, 24, 22, "#e5edf1"); rect(-5, -20, 10, 9, "#9abac9");
+      rect(-15, -43, 30, 22, "#e5edf1"); rect(-11, -39, 23, 14, "#689ab6");
+      rect(-7, -36, 15, 9, "#d6a06a"); rect(8, -34, 3, 3, "#241c2a");
+      rect(-9, -4, 8, 5, "#a9bdc8"); rect(3, -4, 9, 5, "#a9bdc8");
     }
     if (player.attack > 0) {
       rect(10, -21, 10, 5, "#d6a06a");
       if (isPizzeria()) {
         rect(20, -21, 6, 4, "#8d5a39"); rect(26, -24, 23, 10, "#c9925b"); rect(49, -21, 6, 4, "#8d5a39");
+      } else if (isMoon()) {
+        rect(20, -24, 6, 9, "#657887"); rect(26, -24, 27, 8, "#3a98f1"); rect(27, -22, 25, 4, "#b5f6ff");
       } else {
         rect(20, -25, 5, 12, "#c8a75e");
         rect(25, -22, 27, 4, "#eff8f5"); rect(49, -25, 5, 4, "#eff8f5");
       }
     } else if (sword) {
       if (isPizzeria()) { rect(-14, -26, 6, 16, "#c9925b"); rect(-12, -30, 2, 4, "#8d5a39"); rect(-12, -10, 2, 4, "#8d5a39"); }
+      else if (isMoon()) { rect(-14, -27, 5, 16, "#54bcff"); rect(-13, -25, 2, 12, "#d5fbff"); rect(-15, -11, 7, 4, "#657887"); }
       else { rect(-14, -25, 4, 19, "#c7d7d4"); rect(-16, -24, 8, 3, "#d4ab56"); }
     }
     ctx.restore();
@@ -532,7 +595,7 @@
       rect(h.x - 13, y - 5, 11, 4, "#f4c740"); rect(h.x + 3, y - 5, 11, 4, "#f4c740");
       rect(h.x - 1, y - 12, 3, 3, "#9d7433");
     } else {
-      ctx.save(); ctx.translate(Math.round(h.x), Math.round(y - 13)); ctx.rotate(h.angle);
+      ctx.save(); ctx.translate(Math.round(h.x), Math.round(y - 13 - (isMoon() ? asteroidHeight(h) : 0))); ctx.rotate(h.angle);
       if (isFruitMarket()) {
         rect(-3, -16, 6, 5, "#648647");
         rect(-13, -9, 26, 18, "#d87530"); rect(-10, -12, 20, 24, "#f49a39");
@@ -540,6 +603,13 @@
       } else if (isPizzeria()) {
         rect(-13, -9, 26, 18, "#c9a67c"); rect(-10, -12, 20, 24, "#e6cfa7");
         rect(-7, -7, 5, 3, "#f6e5c7"); rect(3, 3, 6, 3, "#d6b992");
+      } else if (isLaunchpad()) {
+        rect(-12, -12, 24, 24, "#a14f3f"); rect(-9, -13, 18, 26, "#cf7053");
+        rect(-12, -7, 24, 4, "#5e6b75"); rect(-12, 5, 24, 4, "#5e6b75");
+        rect(-3, -3, 6, 7, "#f7d176");
+      } else if (isMoon()) {
+        rect(-13, -8, 26, 16, "#7b8087"); rect(-10, -12, 20, 24, "#969ba0");
+        rect(-7, -8, 7, 5, "#646a72"); rect(3, 2, 6, 5, "#686f76"); rect(2, -8, 4, 3, "#c3c4c0");
       } else {
         rect(-13, -10, 26, 20, "#3eae68"); rect(-10, -13, 20, 26, "#4fc779");
         rect(-7, -10, 4, 20, "#287c50"); rect(4, -10, 4, 20, "#287c50");
@@ -572,6 +642,8 @@
       const y = floorY(1, 400);
       if (isPizzeria()) {
         rect(396, y - 25, 8, 18, "#c9925b"); rect(399, y - 29, 2, 4, "#8d5a39"); rect(399, y - 7, 2, 5, "#8d5a39");
+      } else if (isMoon()) {
+        rect(395, y - 30, 5, 21, "#54bcff"); rect(396, y - 29, 2, 19, "#d5fbff"); rect(393, y - 9, 9, 4, "#657887"); rect(396, y - 5, 3, 5, "#3d495b");
       } else {
         rect(395, y - 28, 4, 20, "#e9f4e9"); rect(392, y - 10, 11, 4, "#e3bc5e"); rect(396, y - 7, 3, 7, "#7b5145");
       }
@@ -589,7 +661,7 @@
     rect(0, 0, W, 50, "#100e20");
     text("LIVES " + (player ? lives : 5), 22, 30, 18, "#ffe568");
     text("HITS " + (player ? hits : 0) + "/2", 190, 30, 18, "#ff9e97");
-    const weapon = isPizzeria() ? "ROLLING PIN" : "KATANA";
+    const weapon = weaponName();
     text(sword ? weapon + " READY" : "FIND THE " + weapon, 400, 30, 16, sword ? "#a3f2d1" : "#bfb2c8", "center");
     text("FLOOR " + (player ? player.floor + 1 : 1) + "/" + floorCount, 775, 30, 18, "#ffe568", "right");
     if (noticeTimer > 0 && state === "playing") text(notice, 400, 78, 16, "#fff0a5", "center");
