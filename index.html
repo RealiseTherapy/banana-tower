@@ -50,7 +50,7 @@
   const ladderX = floor => floor % 2 === 0 ? 700 : 100;
   const random = (a, b) => a + Math.random() * (b - a);
   let state = "title", floorCount = INITIAL_FLOORS, player, hazards, lives, hits, sword, spawnTimer, peelTimer, elapsed, deathTimer, danceTimer, notice, noticeTimer;
-  let audio, audioUnavailable = false, musicBuffer, musicSource, pizzeriaMusic;
+  let audio, audioUnavailable = false, musicBuffer, musicSource, levelMusic, levelMusicFile;
   const isFruitMarket = () => floorCount === INITIAL_FLOORS + 2;
   const isPizzeria = () => floorCount === INITIAL_FLOORS + 4;
 
@@ -136,36 +136,42 @@
     musicSource.disconnect();
     musicSource = null;
   }
-  function playPizzeriaMusic() {
-    if (!isPizzeria() || state !== "playing") return;
-    if (!pizzeriaMusic) {
-      pizzeriaMusic = new Audio("pizzeria-music.mp3");
-      pizzeriaMusic.loop = true;
-      pizzeriaMusic.volume = 0.35;
-      pizzeriaMusic.addEventListener("error", () => console.error("Could not load pizzeria music:", pizzeriaMusic.error));
+  function playLevelMusic() {
+    if (state !== "playing") return;
+    const file = floorCount === INITIAL_FLOORS ? "jungle-music.mp3"
+      : isFruitMarket() ? "jazz-music.mp3"
+      : isPizzeria() ? "pizzeria-music.mp3" : null;
+    if (!file) return;
+    if (!levelMusic || levelMusicFile !== file) {
+      levelMusicFile = file;
+      const track = new Audio(file);
+      track.loop = true;
+      track.volume = 0.35;
+      track.addEventListener("error", () => console.error(`Could not load ${file}:`, track.error));
+      levelMusic = track;
     }
-    if (pizzeriaMusic.paused) {
-      pizzeriaMusic.play().catch(error => {
-        if (error.name !== "AbortError") console.error("Could not play pizzeria music:", error);
+    if (levelMusic.paused) {
+      levelMusic.play().catch(error => {
+        if (error.name !== "AbortError") console.error(`Could not play ${file}:`, error);
       });
     }
   }
-  function pausePizzeriaMusic(rewind = false) {
-    if (!pizzeriaMusic) return;
-    pizzeriaMusic.pause();
-    if (rewind) pizzeriaMusic.currentTime = 0;
+  function pauseLevelMusic(rewind = false) {
+    if (!levelMusic) return;
+    levelMusic.pause();
+    if (rewind) levelMusic.currentTime = 0;
   }
 
   function resetRun(floors = INITIAL_FLOORS) {
     stopLossMusic();
-    pausePizzeriaMusic(true);
+    pauseLevelMusic(true);
     floorCount = floors;
     lives = 5; hits = 0; sword = false; hazards = [];
     spawnTimer = 1.3; peelTimer = 4; elapsed = 0; deathTimer = 0; danceTimer = 0;
     notice = ""; noticeTimer = 0;
     resetPlayer();
     state = "playing";
-    playPizzeriaMusic();
+    playLevelMusic();
   }
   function resetPlayer() {
     player = { x: 110, floor: 0, jump: 0, vy: 0, facing: 1, invulnerable: 1.5, attack: 0, climb: null, fall: null };
@@ -204,7 +210,7 @@
       lives--;
       state = "dying";
       deathTimer = 0; danceTimer = 0;
-      pausePizzeriaMusic();
+      pauseLevelMusic();
       startLossMusic();
     } else flash("OUCH! ONE HIT LEFT");
   }
@@ -226,7 +232,7 @@
           stopLossMusic();
           hits = 0; hazards = []; sword = false; spawnTimer = 1.4; peelTimer = 4;
           resetPlayer(); state = "playing"; flash("TRY AGAIN!");
-          playPizzeriaMusic();
+          playLevelMusic();
         }
       }
       return;
@@ -273,7 +279,7 @@
       }
       if (player.floor === floorCount - 1 && player.x > 660 && player.jump < 35) {
         state = "won";
-        pausePizzeriaMusic();
+        pauseLevelMusic();
         return;
       }
     }
@@ -551,7 +557,7 @@
     document.getElementById("restart").hidden = state !== "won";
   }
   const handled = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "KeyX", "Enter", "KeyR", "KeyW", "KeyA", "KeyS", "KeyD"]);
-  function keyDown(code) { enableAudio(); playPizzeriaMusic(); if (!keys.has(code)) pressed.add(code); keys.add(code); }
+  function keyDown(code) { enableAudio(); playLevelMusic(); if (!keys.has(code)) pressed.add(code); keys.add(code); }
   function keyUp(code) { keys.delete(code); }
   window.addEventListener("keydown", e => { if (handled.has(e.code)) { e.preventDefault(); keyDown(e.code); } });
   window.addEventListener("keyup", e => { if (handled.has(e.code)) { e.preventDefault(); keyUp(e.code); } });
