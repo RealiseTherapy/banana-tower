@@ -53,6 +53,7 @@
   let audio, audioUnavailable = false, musicBuffer, musicSource, levelMusic, levelMusicFile;
   const isFruitMarket = () => floorCount === INITIAL_FLOORS + 2;
   const isPizzeria = () => floorCount === INITIAL_FLOORS + 4;
+  const isCity = () => floorCount === INITIAL_FLOORS + 6;
 
   function enableAudio() {
     if (audioUnavailable) return;
@@ -358,11 +359,38 @@
       }
     }
   }
+  function drawCity() {
+    rect(0, 0, W, H, "#1a183e");
+    const roofs = [170, 95, 235, 130, 205, 75, 190, 115];
+    const buildings = ["#2f315a", "#393052", "#263b59", "#40305b"];
+    const lights = ["#f6d86e", "#6fdbda", "#fa79b3", "#ac91ef"];
+    for (let i = 0; i < roofs.length; i++) {
+      const x = i * 105 - 10, y = roofs[i];
+      rect(x, y, 92, H - y, buildings[i % buildings.length]);
+      rect(x + 5, y - 5, 82, 5, lights[i % lights.length]);
+      for (let wy = y + 18, row = 0; wy < H; wy += 28, row++) {
+        for (let col = 0; col < 4; col++) {
+          if ((row + col + i) % 4 !== 0) {
+            rect(x + 12 + col * 18, wy, 9, 13, lights[(row + col + i) % lights.length]);
+          }
+        }
+      }
+      rect(x + 6, y + 63, 80, 5, "#f26ea8");
+      rect(x + 6, y + 68, 5, 31, "#f26ea8"); rect(x + 81, y + 68, 5, 31, "#f26ea8");
+      rect(x + 6, y + 99, 80, 5, "#f26ea8");
+      rect(x + 20, y + 76, 52, 4, "#61d9dc"); rect(x + 30, y + 86, 32, 4, "#61d9dc");
+    }
+    for (let i = 0; i < 15; i++) {
+      rect(15 + (i * 127) % 770, 57 + (i * 37) % 110, 3, 3, "#e5d7a2");
+    }
+  }
   function drawBackground(camera) {
     if (isFruitMarket()) {
       drawFruitMarket();
     } else if (isPizzeria()) {
       drawPizzeria();
+    } else if (isCity()) {
+      drawCity();
     } else {
       rect(0, 0, W, H, "#18152b");
       for (let row = 0; row < 14; row++) {
