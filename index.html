@@ -18,6 +18,9 @@
     button { font: bold 15px monospace; color: #fff3cc; background: #403553; border: 2px solid #8e7897; border-radius: 4px; padding: 10px 15px; touch-action: none; cursor: pointer; }
     button:active, button.pressed { background: #a35357; transform: translateY(2px); }
     .note { color: #a99bb5; font-size: 11px; margin: 9px 0; }
+    .cheat { display: flex; justify-content: center; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+    .cheat input { width: 180px; padding: 10px; color: #fff3cc; background: #211b32; border: 2px solid #8e7897; border-radius: 4px; font: 15px monospace; }
+    .cheat-message { min-height: 1.4em; color: #ffb6a4; font-size: 12px; margin: 5px 0; }
   </style>
 </head>
 <body>
@@ -37,6 +40,12 @@
     <button id="restart" data-key="KeyR" hidden>RESTART</button>
   </div>
   <p class="note">Two hits cost a life. Peels drop you a floor. Grab your weapon on floor 2! Sound starts when you play.</p>
+  <form class="cheat" id="cheat-form">
+    <label for="cheat-code">CHEAT CODE</label>
+    <input id="cheat-code" type="text" placeholder="hamburger3" autocomplete="off" spellcheck="false" aria-describedby="cheat-message">
+    <button type="submit">GO</button>
+  </form>
+  <p id="cheat-message" class="cheat-message" role="status"></p>
 </main>
 <script>
 (() => {
@@ -144,7 +153,10 @@
     if (state !== "playing") return;
     const file = floorCount === INITIAL_FLOORS ? "jungle-music.mp3"
       : isFruitMarket() ? "jazz-music.mp3"
-      : isPizzeria() ? "pizzeria-music.mp3" : null;
+      : isPizzeria() ? "pizzeria-music.mp3"
+      : isCity() ? "city-music.mp3"
+      : isLaunchpad() ? "rocket-music.mp3"
+      : isMoon() ? "space-music.mp3" : null;
     if (!file) return;
     if (!levelMusic || levelMusicFile !== file) {
       levelMusicFile = file;
@@ -458,13 +470,15 @@
     rect(38, 90, 18, 580, "#3d3049"); rect(744, 90, 18, 580, "#3d3049");
     ctx.save();
     ctx.translate(0, camera);
-    for (let f = 0; f < floorCount - 1; f++) {
+    const firstVisible = Math.max(0, Math.floor((635 + camera - H - 120) / 75));
+    const lastVisible = Math.min(floorCount - 1, Math.ceil((635 + camera + 120) / 75));
+    for (let f = firstVisible; f < floorCount - 1 && f <= lastVisible; f++) {
       const x = ladderX(f), top = floorY(f + 1, x), bottom = floorY(f, x);
       if (bottom + camera < 50 || top + camera > H) continue;
       rect(x - 11, top, 4, bottom - top, "#b38a58"); rect(x + 7, top, 4, bottom - top, "#b38a58");
       for (let y = top + 8; y < bottom; y += 14) rect(x - 10, y, 20, 4, "#dfb779");
     }
-    for (let f = 0; f < floorCount; f++) {
+    for (let f = firstVisible; f <= lastVisible; f++) {
       if (floorY(f, 400) + camera < 30 || floorY(f, 400) + camera > H + 20) continue;
       for (let x = LEFT; x < RIGHT; x += 8) {
         const y = floorY(f, x);
@@ -675,8 +689,29 @@
   const handled = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "KeyX", "Enter", "KeyR", "KeyW", "KeyA", "KeyS", "KeyD"]);
   function keyDown(code) { enableAudio(); playLevelMusic(); if (!keys.has(code)) pressed.add(code); keys.add(code); }
   function keyUp(code) { keys.delete(code); }
-  window.addEventListener("keydown", e => { if (handled.has(e.code)) { e.preventDefault(); keyDown(e.code); } });
-  window.addEventListener("keyup", e => { if (handled.has(e.code)) { e.preventDefault(); keyUp(e.code); } });
+  const cheatForm = document.getElementById("cheat-form");
+  const cheatCode = document.getElementById("cheat-code");
+  const cheatMessage = document.getElementById("cheat-message");
+  cheatForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const match = /^hamburger\s*(\d+)$/i.exec(cheatCode.value.trim());
+    const tower = match ? Number(match[1]) : 0;
+    const floors = INITIAL_FLOORS + (tower - 1) * 2;
+    if (!Number.isSafeInteger(tower) || tower < 1 || floors > Math.floor(Number.MAX_SAFE_INTEGER / 75)) {
+      cheatMessage.textContent = "Enter hamburger followed by a valid tower number.";
+      return;
+    }
+    enableAudio();
+    keys.clear(); pressed.clear();
+    resetRun(floors);
+    flash("TOWER " + tower);
+    cheatMessage.textContent = "Starting tower " + tower + ".";
+    cheatCode.value = "";
+    cheatCode.blur();
+  });
+  cheatForm.addEventListener("focusin", () => { keys.clear(); pressed.clear(); });
+  window.addEventListener("keydown", e => { if (!cheatForm.contains(e.target) && handled.has(e.code)) { e.preventDefault(); keyDown(e.code); } });
+  window.addEventListener("keyup", e => { if (!cheatForm.contains(e.target) && handled.has(e.code)) { e.preventDefault(); keyUp(e.code); } });
   window.addEventListener("blur", () => { keys.clear(); pressed.clear(); });
   document.querySelectorAll("button[data-key]").forEach(button => {
     const code = button.dataset.key;
