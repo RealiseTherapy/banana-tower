@@ -320,15 +320,15 @@
       if (asteroid) {
         const bottom = floorY(h.floor, h.x) - asteroidHeight(h) + 5.5;
         const feet = playerY();
-        touchesPlayer = bottom + 6 > feet - 43 && bottom - 43 < feet;
+        touchesPlayer = bottom > feet - 43 && bottom - 37 < feet;
         const bladeY = feet - 20;
-        touchesWeapon = bottom + 6 >= bladeY && bottom - 43 <= bladeY;
+        touchesWeapon = bottom + 12 >= bladeY && bottom - 49 <= bladeY;
       }
       if (h.type === "melon" && player.attack > 0 && touchesWeapon &&
           (h.x - player.x) * player.facing > (asteroid ? -10 : -4) &&
-          (h.x - player.x) * player.facing < (asteroid ? 54 : 48)) {
+          (h.x - player.x) * player.facing < (asteroid ? 70 : 48)) {
         h.remove = true;
-      } else if (Math.abs(h.x - player.x) < (asteroid ? 28 : h.type === "melon" ? 22 : 18) && touchesPlayer) {
+      } else if (Math.abs(h.x - player.x) < (h.type === "melon" ? 22 : 18) && touchesPlayer) {
         if (h.type === "melon") { if (player.invulnerable <= 0) { h.remove = true; sound("hit"); hitPlayer(); } }
         else {
           h.remove = true;
@@ -671,7 +671,7 @@
       if (isPizzeria()) {
         rect(20, -21, 6, 4, "#8d5a39"); rect(26, -24, 23, 10, "#c9925b"); rect(49, -21, 6, 4, "#8d5a39");
       } else if (isMoon()) {
-        rect(20, -24, 6, 9, "#657887"); rect(26, -24, 27, 8, "#3a98f1"); rect(27, -22, 25, 4, "#b5f6ff");
+        rect(20, -24, 6, 9, "#657887"); rect(26, -24, 44, 8, "#3a98f1"); rect(27, -22, 42, 4, "#b5f6ff");
       } else if (isWildWest()) {
         rect(20, -23, 24, 8, "#59616a"); rect(25, -15, 6, 8, "#80583d"); rect(43, -21, 5, 4, "#59616a");
       } else {
