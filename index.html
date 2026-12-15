@@ -27,14 +27,14 @@
 <main>
   <h1>BANANA TOWER</h1>
   <div class="frame"><canvas id="game" width="800" height="720" aria-label="Banana Tower game. Climb the ladders to rescue the fruit."></canvas></div>
-  <p class="help">← → MOVE &nbsp; ↑ / ↓ CLIMB &nbsp; SPACE JUMP &nbsp; X SLICE &nbsp; ENTER START / PLAY AGAIN &nbsp; R RESTART</p>
+  <p class="help">← → MOVE &nbsp; ↑ / ↓ CLIMB &nbsp; SPACE JUMP &nbsp; X ATTACK &nbsp; ENTER START / PLAY AGAIN &nbsp; R RESTART</p>
   <div class="controls" aria-label="Touch controls">
     <button data-key="ArrowLeft" aria-label="Move left">◀</button>
     <button data-key="ArrowRight" aria-label="Move right">▶</button>
     <button data-key="ArrowUp" aria-label="Climb up">▲</button>
     <button data-key="ArrowDown" aria-label="Climb down">▼</button>
     <button data-key="Space">JUMP</button>
-    <button data-key="KeyX">SLICE</button>
+    <button data-key="KeyX">ATTACK</button>
     <button id="start" data-key="Enter">START</button>
     <button id="again" data-key="Enter" hidden>PLAY AGAIN</button>
     <button id="restart" data-key="KeyR" hidden>RESTART</button>
@@ -66,7 +66,7 @@
   const isLaunchpad = () => floorCount === INITIAL_FLOORS + 8;
   const isMoon = () => floorCount === INITIAL_FLOORS + 10;
   const isWildWest = () => floorCount === INITIAL_FLOORS + 12;
-  const weaponName = () => isPizzeria() ? "ROLLING PIN" : isMoon() ? "LASER SWORD" : "KATANA";
+  const weaponName = () => isPizzeria() ? "ROLLING PIN" : isMoon() ? "LASER SWORD" : isWildWest() ? "GUN" : "KATANA";
 
   function enableAudio() {
     if (audioUnavailable) return;
@@ -131,6 +131,7 @@
   function sound(name) {
     if (name === "jump") tone(300, 650, 0.18, "square", 0.055);
     if (name === "slice") { noise(0.16, 0.16, 2400); tone(900, 320, 0.12, "sawtooth", 0.025); }
+    if (name === "thunk") { tone(160, 70, 0.1, "triangle", 0.06); noise(0.06, 0.05, 700); }
     if (name === "slip") { tone(600, 110, 0.28, "sawtooth", 0.055); noise(0.14, 0.08, 700); }
     if (name === "hit") { tone(180, 55, 0.2, "triangle", 0.12); noise(0.17, 0.2, 450); }
   }
@@ -262,7 +263,7 @@
     noticeTimer = Math.max(0, noticeTimer - dt);
     player.invulnerable = Math.max(0, player.invulnerable - dt);
     player.attack = Math.max(0, player.attack - dt);
-    if (pressed.has("KeyX") && sword && player.attack <= 0) { player.attack = 0.25; sound("slice"); }
+    if (pressed.has("KeyX") && sword && player.attack <= 0) { player.attack = 0.25; sound(isWildWest() ? "thunk" : "slice"); }
     if (player.climb) {
       player.climb.t += dt * 1.6;
       if (player.climb.t >= 1) {
@@ -315,17 +316,19 @@
       if (h.floor !== player.floor || player.climb || player.fall) continue;
       let touchesPlayer = player.jump < (h.type === "melon" ? 30 : 12);
       let touchesWeapon = player.jump < 35;
-      if (isMoon() && h.type === "melon") {
+      const asteroid = isMoon() && h.type === "melon";
+      if (asteroid) {
         const bottom = floorY(h.floor, h.x) - asteroidHeight(h) + 5.5;
         const feet = playerY();
-        touchesPlayer = bottom > feet - 43 && bottom - 37 < feet;
+        touchesPlayer = bottom + 6 > feet - 43 && bottom - 43 < feet;
         const bladeY = feet - 20;
-        touchesWeapon = bottom >= bladeY && bottom - 37 <= bladeY;
+        touchesWeapon = bottom + 6 >= bladeY && bottom - 43 <= bladeY;
       }
       if (h.type === "melon" && player.attack > 0 && touchesWeapon &&
-          (h.x - player.x) * player.facing > -4 && (h.x - player.x) * player.facing < 48) {
+          (h.x - player.x) * player.facing > (asteroid ? -10 : -4) &&
+          (h.x - player.x) * player.facing < (asteroid ? 54 : 48)) {
         h.remove = true;
-      } else if (Math.abs(h.x - player.x) < (h.type === "melon" ? 22 : 18) && touchesPlayer) {
+      } else if (Math.abs(h.x - player.x) < (asteroid ? 28 : h.type === "melon" ? 22 : 18) && touchesPlayer) {
         if (h.type === "melon") { if (player.invulnerable <= 0) { h.remove = true; sound("hit"); hitPlayer(); } }
         else {
           h.remove = true;
@@ -669,6 +672,8 @@
         rect(20, -21, 6, 4, "#8d5a39"); rect(26, -24, 23, 10, "#c9925b"); rect(49, -21, 6, 4, "#8d5a39");
       } else if (isMoon()) {
         rect(20, -24, 6, 9, "#657887"); rect(26, -24, 27, 8, "#3a98f1"); rect(27, -22, 25, 4, "#b5f6ff");
+      } else if (isWildWest()) {
+        rect(20, -23, 24, 8, "#59616a"); rect(25, -15, 6, 8, "#80583d"); rect(43, -21, 5, 4, "#59616a");
       } else {
         rect(20, -25, 5, 12, "#c8a75e");
         rect(25, -22, 27, 4, "#eff8f5"); rect(49, -25, 5, 4, "#eff8f5");
@@ -676,6 +681,7 @@
     } else if (sword) {
       if (isPizzeria()) { rect(-14, -26, 6, 16, "#c9925b"); rect(-12, -30, 2, 4, "#8d5a39"); rect(-12, -10, 2, 4, "#8d5a39"); }
       else if (isMoon()) { rect(-14, -27, 5, 16, "#54bcff"); rect(-13, -25, 2, 12, "#d5fbff"); rect(-15, -11, 7, 4, "#657887"); }
+      else if (isWildWest()) { rect(-16, -24, 13, 6, "#59616a"); rect(-7, -18, 5, 7, "#80583d"); }
       else { rect(-14, -25, 4, 19, "#c7d7d4"); rect(-16, -24, 8, 3, "#d4ab56"); }
     }
     ctx.restore();
@@ -688,6 +694,11 @@
         rect(h.x - 9, y - 9, 18, 5, "#a9784b");
         rect(h.x - 4, y - 12, 8, 3, "#c49762");
         rect(h.x + 4, y - 6, 3, 2, "#d5ab73");
+      } else if (isPizzeria()) {
+        rect(h.x - 13, y - 4, 26, 4, "#dcae4e");
+        rect(h.x - 10, y - 7, 20, 3, "#f5d276");
+        rect(h.x - 6, y - 10, 12, 3, "#ffe8a0");
+        rect(h.x - 9, y - 9, 2, 3, "#fff0bc"); rect(h.x + 7, y - 9, 2, 3, "#fff0bc");
       } else {
         rect(h.x - 3, y - 10, 6, 8, "#ffe567");
         rect(h.x - 13, y - 5, 11, 4, "#f4c740"); rect(h.x + 3, y - 5, 11, 4, "#f4c740");
@@ -748,6 +759,8 @@
         rect(396, y - 25, 8, 18, "#c9925b"); rect(399, y - 29, 2, 4, "#8d5a39"); rect(399, y - 7, 2, 5, "#8d5a39");
       } else if (isMoon()) {
         rect(395, y - 30, 5, 21, "#54bcff"); rect(396, y - 29, 2, 19, "#d5fbff"); rect(393, y - 9, 9, 4, "#657887"); rect(396, y - 5, 3, 5, "#3d495b");
+      } else if (isWildWest()) {
+        rect(391, y - 18, 18, 7, "#59616a"); rect(395, y - 11, 5, 9, "#80583d");
       } else {
         rect(395, y - 28, 4, 20, "#e9f4e9"); rect(392, y - 10, 11, 4, "#e3bc5e"); rect(396, y - 7, 3, 7, "#7b5145");
       }
