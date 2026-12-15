@@ -342,6 +342,36 @@
   function text(str, x, y, size, color, align = "left") {
     ctx.fillStyle = color; ctx.font = `bold ${size}px monospace`; ctx.textAlign = align; ctx.fillText(str, x, y);
   }
+  function drawJungle() {
+    rect(0, 0, W, H, "#193e37");
+    for (let i = 0; i < 10; i++) {
+      const x = i * 95 - 30;
+      rect(x + 25, 100, 25, 620, "#315141");
+      rect(x, 90 + (i % 3) * 28, 75, 110, "#285b44");
+      rect(x + 10, 65 + (i % 3) * 28, 55, 35, "#326b4a");
+    }
+    for (let i = 0; i < 7; i++) {
+      const x = i * 130 - 30;
+      rect(x + 42, 155, 40, 565, "#544b36");
+      rect(x + 48, 155, 8, 565, "#6a5940");
+      rect(x, 110 + (i % 2) * 30, 125, 70, "#39754d");
+      rect(x + 20, 85 + (i % 2) * 30, 85, 35, "#468b59");
+      rect(x + 4, 170 + (i % 2) * 30, 45, 28, "#2c6745");
+      rect(x + 75, 170 + (i % 2) * 30, 42, 28, "#2c6745");
+    }
+    for (let i = 0; i < 9; i++) {
+      const x = i * 100 + 12;
+      rect(x, 50, 5, 65 + (i % 3) * 20, "#78a35c");
+      rect(x - 10, 88 + (i % 3) * 20, 12, 8, "#78a35c");
+      rect(x + 4, 105 + (i % 3) * 20, 12, 8, "#78a35c");
+    }
+    rect(0, 665, W, 55, "#315a3e");
+    for (let i = 0; i < 20; i++) {
+      const x = i * 42;
+      rect(x, 655 + (i % 2) * 6, 25, 18, "#4e8a50");
+      rect(x + 8, 647 + (i % 2) * 6, 9, 15, "#6c9e5e");
+    }
+  }
   function drawFruitMarket() {
     rect(0, 0, W, H, "#3b3230");
     for (let row = 0; row < 5; row++) {
@@ -447,7 +477,9 @@
     }
   }
   function drawBackground(camera) {
-    if (isFruitMarket()) {
+    if (floorCount === INITIAL_FLOORS) {
+      drawJungle();
+    } else if (isFruitMarket()) {
       drawFruitMarket();
     } else if (isPizzeria()) {
       drawPizzeria();
